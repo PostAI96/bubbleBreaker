@@ -41,16 +41,105 @@ Ensure `JAVA_HOME` points to JDK 17+ and `local.properties` points `sdk.dir` to 
 
 Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`
 
-### Optional: Extracting Original Pocket PC Sprites Locally
+## Recreating the Exact Release APK
 
-After downloading and extracting the CAB from [XDA Forums](https://xdaforums.com/t/solitaire-and-bubble-breaker.367686/):
+Follow these steps to reproduce the exact `v1.0.0` release APK (`BubbleBreaker-Monarch-v1.0.0.apk`) published in GitHub Releases:
+
+### 1. Required Toolchain & SDK
+
+- **JDK:** JDK 17–21 (built with OpenJDK 21; `sourceCompatibility` / `targetCompatibility` / `jvmTarget` = `17`)
+- **Build System:** Included Gradle wrapper (**Gradle 8.9**), Android Gradle Plugin **`8.6.1`**, Kotlin **`2.0.21`**
+- **Android SDK:** `platforms;android-34` (`compileSdk = 34`, `targetSdk = 34`, `minSdk = 26`), `build-tools;34.0.0`
+- **Python:** Python 3 (standard library only — no `pip` packages needed)
+- **AndroidX:** Disabled (`android.useAndroidX=false`)
+
+Configure `local.properties` in the repository root with your SDK path:
+
+```properties
+sdk.dir=/path/to/Android/sdk
+```
+
+### 2. Clone the Repository
+
+All source code, `app/src/main/res/raw/commands.xml`, `app/src/main/assets/help.txt`, and all **22 audio files** (`app/src/main/res/raw/*.wav` + `app/src/main/assets/sounds/{ppc2003,wm5,wm6}/*.wav`) are already included in the repo:
+
+```bash
+git clone https://github.com/PostAI96/bubbleBreaker.git
+cd bubbleBreaker
+```
+
+### 3. Extract the Original Pocket PC Sprites (20 PNGs)
+
+The only files excluded from Git that are bundled inside the published release APK are the **20 Color & Grayscale bubble/burst sprites** (`app/src/main/assets/sprites/`):
+
+1. Download the original *Solitaire and Bubble Breaker* CAB file from XDA Forums:
+   **https://xdaforums.com/t/solitaire-and-bubble-breaker.367686/**
+2. Extract the CAB archive (for example with `cabextract` or `7z`) to locate `0bbcbres.003` (`bbcbres.dll`).
+3. Run the included pure-Python extractor:
 
 ```bash
 python3 tools/extract_ppc_sprites.py --dll /path/to/0bbcbres.003 --out app/src/main/assets/sprites
 ```
 
-When sprites are not present locally, **Standard Mobile** mode renders cleanly using built-in geometric circles.
+This generates:
+- `app/src/main/assets/sprites/color/{blue,green,purple,red,yellow}.png`
+- `app/src/main/assets/sprites/color/burst_{blue,green,purple,red,yellow}.png`
+- `app/src/main/assets/sprites/grayscale/{blue,green,purple,red,yellow}.png`
+- `app/src/main/assets/sprites/grayscale/burst_{blue,green,purple,red,yellow}.png`
 
-### Release Signing
+*(If skipped, the app still builds and runs cleanly using built-in geometric circle fallbacks.)*
 
-To build a signed release APK (`./gradlew :app:assembleRelease`), create a git-ignored `keystore.properties` in the repository root with `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`.
+### 4. Configure Release Signing
+
+Generate a PKCS12 RSA-2048 signing keystore:
+
+```bash
+keytool -genkeypair \
+  -storetype PKCS12 \
+  -keystore release.keystore \
+  -alias bubblebreaker \
+  -keyalg RSA \
+  -keysize 2048 \
+  -validity 10000 \
+  -dname "CN=Bubble Breaker Monarch, O=APH Monarch Community, C=US"
+```
+
+Create a git-ignored `keystore.properties` in the repository root:
+
+```properties
+storeFile=release.keystore
+storePassword=YOUR_STORE_PASSWORD
+keyAlias=bubblebreaker
+keyPassword=YOUR_KEY_PASSWORD
+```
+
+### 5. Build & Test the Release APK
+
+```bash
+./gradlew :core:test :app:assembleRelease
+```
+
+This runs all `:core` JUnit tests, compiles `ISelfBrailling.aidl`, disables debugging (`isDebuggable = false`), enables R8 code minification and resource shrinking (`isMinifyEnabled = true`, `isShrinkResources = true`, `app/proguard-rules.pro`), keeps `.wav` files uncompressed (`noCompress += listOf("wav")`), runs `lintVitalRelease`, and signs the APK with APK Signature Scheme v2 at:
+
+`app/build/outputs/apk/release/app-release.apk`
+
+### 6. Verify the Built APK
+
+```bash
+# Confirm valid v2 signature:
+$ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
+
+# Confirm release (non-debuggable) manifest — application-debuggable should be absent:
+$ANDROID_HOME/build-tools/34.0.0/aapt2 dump badging app/build/outputs/apk/release/app-release.apk | grep -E "package:|application-debuggable|launchable-activity"
+
+# Confirm all 36 assets (1 help.txt + 15 themed WAVs + 20 sprite PNGs) are bundled:
+unzip -vl app/build/outputs/apk/release/app-release.apk | grep -E "assets/help\.txt|assets/sounds/|assets/sprites/" | wc -l
+```
+
+*(Note: Rebuilding from the same commit with the extracted `0bbcbres.003` sprites reproduces the exact same code, resources, and asset layout; only the signing block will differ unless signed with the original `release.keystore`.)*
+
+### Published `v1.0.0` Release Checksum
+
+- **Asset:** `BubbleBreaker-Monarch-v1.0.0.apk` (~718 KB)
+- **SHA-256:** `3e7c4e0676f989cdffb2d88c90913dc6e6828a67a05f1c73f4d842d7d554cf16`
+- **Bundled assets:** 36 (`assets/help.txt`, 15 themed `.wav` files, 20 sprite `.png` files) + 7 base `res/raw/*.wav` + `res/raw/commands.xml`

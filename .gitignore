@@ -16,10 +16,7 @@ __pycache__/
 *.jks
 keystore.properties
 
-# Windows Mobile / Pocket PC decompiled & extracted proprietary resources
+# Windows Mobile / Pocket PC decompiled binaries & extracted sprites
 Standard_Games/
-app/src/main/res/raw/*.wav
-app/src/main/res/raw/*.WAV
-app/src/main/assets/sounds/
 app/src/main/assets/sprites/
 ppc_assets/

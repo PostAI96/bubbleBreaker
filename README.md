@@ -15,49 +15,41 @@ For complete game history, mechanics, tactile layout explanations, sound cue ref
   - All 4 game styles (`Standard`, `Continuous`, `Shifter`, `MegaShift`), `10×11` Monarch Native and `12×11` Classic Pocket PC grids, full Undo stack (including accidental resets), Guest Mode, and **Confirm End Game** honoring playable boards even at score `0`.
 - **Spatial Accessibility & Audio:**
   - Configurable spoken coordinates (5 formats, 2 speech orders, optional on-select announcement) and persistent color filters.
-  - Shared `SoundPool` engine (`SoundEffectsPlayer`) supporting base game audio and three selectable Windows Mobile sound themes (`PocketPC 2003`, `Windows Mobile 5`, `Windows Mobile 6`).
+  - Shared `SoundPool` engine (`SoundEffectsPlayer`) bundled with game audio (`app/src/main/res/raw/*.wav`) and three selectable Windows Mobile sound themes (`PocketPC 2003`, `Windows Mobile 5`, `Windows Mobile 6`) in `app/src/main/assets/sounds/`.
 
 ## Architecture
 
 - **`:core`** — Pure Kotlin/JVM module with zero Android dependencies and JUnit 4 unit tests (`GameEngine`, `BrailleRenderer`, `BrailleMatrixConverter`, `GameSettings`, `GameStats`, `InputController`).
 - **`:app`** — Lightweight native Android APK (no AndroidX dependencies, `minSdk 26`, `targetSdk 34`):
   - `MainActivity`, `MenuActivity`, `MonarchBrailleView`, `MonarchDisplayBridge`, `SelfBraillingClient`, `XmlResource` (`commands.xml` KeySoft keymap provider), `BubbleSpriteSheet`, `AudioFeedbackManager`, `SoundEffectsPlayer`, `PreferencesStore`, `BrailleChordDecoder`.
-- **`tools/`** — Pure-Python asset helper scripts:
-  - `generate_placeholder_wavs.py`: Generates open-source 16-bit 22050 Hz mono PCM placeholder `.wav` effects for fresh clones.
-  - `extract_pocketpc_wavs.py`: Extracts/converts user-supplied Pocket PC `bbcbres.dll` audio resources into `app/src/main/res/raw/`.
-  - `extract_ppc_sprites.py`: Extracts/slices user-supplied Pocket PC `BUBBLESET_COLOR` and `BUBBLESET_GRAY` sprites into `app/src/main/assets/sprites/`.
+- **`tools/`**:
+  - `extract_ppc_sprites.py`: Optional pure-Python helper to extract Color & Grayscale `BUBBLESET_*` sprites from a locally extracted Pocket PC `0bbcbres.003` / `bbcbres.dll` into `app/src/main/assets/sprites/`.
 
-## Proprietary Assets Notice
+## Assets & Git Exclusions
 
-Decompiled Windows Mobile binaries (`Standard_Games/`) and extracted proprietary `.wav` audio and `.png` sprite assets (`app/src/main/res/raw/*.wav`, `app/src/main/assets/sounds/`, `app/src/main/assets/sprites/`, `ppc_assets/`) are **intentionally excluded via `.gitignore`** and are not distributed in this repository.
+- All required game sound effects (`app/src/main/res/raw/*.wav`) and sound themes (`app/src/main/assets/sounds/{ppc2003,wm5,wm6}/*.wav`) are included in this repository.
+- Decompiled Windows Mobile binaries (`Standard_Games/`) and extracted sprite sheets (`app/src/main/assets/sprites/`, `ppc_assets/`) remain excluded via `.gitignore`.
+- If you want to extract the original Pocket PC sprites locally, the original CAB file is archived on XDA Forums: **https://xdaforums.com/t/solitaire-and-bubble-breaker.367686/**
 
-## Build & Test (Fresh Clone)
+## Build & Test
 
 Ensure `JAVA_HOME` points to JDK 17+ and `local.properties` points `sdk.dir` to your Android SDK:
 
 ```bash
-# 1. Generate clean open-source placeholder audio (required for a fresh clone):
-python3 tools/generate_placeholder_wavs.py
-
-# 2. Run core unit tests and build the debug APK:
 ./gradlew :core:test :app:assembleDebug
 ```
 
 Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`
 
-### Optional: Supplying Original Pocket PC Assets Locally
+### Optional: Extracting Original Pocket PC Sprites Locally
 
-If you own a Windows Mobile / Pocket PC copy of *Bubble Breaker* and extract its CAB files locally:
+After downloading and extracting the CAB from [XDA Forums](https://xdaforums.com/t/solitaire-and-bubble-breaker.367686/):
 
 ```bash
-# Extract WAV sound effects:
-python3 tools/extract_pocketpc_wavs.py --exe /path/to/bbcbres.dll.0409.mui --out app/src/main/res/raw
-
-# Extract Color & Grayscale bubble/burst sprites:
 python3 tools/extract_ppc_sprites.py --dll /path/to/0bbcbres.003 --out app/src/main/assets/sprites
 ```
 
-For Windows Mobile system sound themes, place `Default.wav`, `notify.wav`, `MenuPop.wav`, `hwandsw.wav` (or `MenuSel.wav`), and `msgbox.wav` in `app/src/main/assets/sounds/{ppc2003,wm5,wm6}/`.
+When sprites are not present locally, **Standard Mobile** mode renders cleanly using built-in geometric circles.
 
 ### Release Signing
 

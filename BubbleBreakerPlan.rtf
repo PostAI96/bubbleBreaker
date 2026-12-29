@@ -1,0 +1,443 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2870
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fmodern\fcharset0 Courier;\f1\fnil\fcharset0 AppleBraille;\f2\froman\fcharset0 TimesNewRomanPS-BoldMT;
+\f3\froman\fcharset0 TimesNewRomanPSMT;\f4\froman\fcharset0 TimesNewRomanPS-ItalicMT;\f5\fmodern\fcharset0 Courier-Bold;
+\f6\fnil\fcharset0 Menlo-Regular;}
+{\colortbl;\red255\green255\blue255;\red0\green0\blue0;}
+{\*\expandedcolortbl;;\cssrgb\c0\c0\c0;}
+{\*\listtable{\list\listtemplateid1\listhybrid{\listlevel\levelnfc23\levelnfcn23\leveljc0\leveljcn0\levelfollow0\levelstartat1\levelspace360\levelindent0{\*\levelmarker \{disc\}}{\leveltext\leveltemplateid1\'01\uc0\u8226 ;}{\levelnumbers;}\fi-360\li720\lin720 }{\listname ;}\listid1}
+{\list\listtemplateid2\listhybrid{\listlevel\levelnfc23\levelnfcn23\leveljc0\leveljcn0\levelfollow0\levelstartat1\levelspace360\levelindent0{\*\levelmarker \{disc\}}{\leveltext\leveltemplateid101\'01\uc0\u8226 ;}{\levelnumbers;}\fi-360\li720\lin720 }{\listname ;}\listid2}
+{\list\listtemplateid3\listhybrid{\listlevel\levelnfc23\levelnfcn23\leveljc0\leveljcn0\levelfollow0\levelstartat1\levelspace360\levelindent0{\*\levelmarker \{disc\}}{\leveltext\leveltemplateid201\'01\uc0\u8226 ;}{\levelnumbers;}\fi-360\li720\lin720 }{\listlevel\levelnfc23\levelnfcn23\leveljc0\leveljcn0\levelfollow0\levelstartat1\levelspace360\levelindent0{\*\levelmarker \{circle\}}{\leveltext\leveltemplateid202\'01\uc0\u9702 ;}{\levelnumbers;}\fi-360\li1440\lin1440 }{\listlevel\levelnfc23\levelnfcn23\leveljc0\leveljcn0\levelfollow0\levelstartat1\levelspace360\levelindent0{\*\levelmarker \{square\}}{\leveltext\leveltemplateid203\'01\uc0\u9642 ;}{\levelnumbers;}\fi-360\li2160\lin2160 }{\listname ;}\listid3}
+{\list\listtemplateid4\listhybrid{\listlevel\levelnfc0\levelnfcn0\leveljc0\leveljcn0\levelfollow0\levelstartat1\levelspace360\levelindent0{\*\levelmarker \{decimal\}.}{\leveltext\leveltemplateid301\'02\'00.;}{\levelnumbers\'01;}\fi-360\li720\lin720 }{\listname ;}\listid4}}
+{\*\listoverridetable{\listoverride\listid1\listoverridecount0\ls1}{\listoverride\listid2\listoverridecount0\ls2}{\listoverride\listid3\listoverridecount0\ls3}{\listoverride\listid4\listoverridecount0\ls4}}
+\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\deftab720
+\pard\pardeftab720\partightenfactor0
+
+\f0\fs18\fsmilli9240 \cf2 \expnd0\expndtw0\kerning0
+# Project Specification: Accessible *Bubble Breaker* for APH Monarch\
+\
+## 1. Overview & Goals\
+Build a clean-room, accessible recreation of the classic Windows Mobile / Pocket PC **Bubble Breaker** (*SameGame*) puzzle designed natively for the **APH Monarch** (10-line \'d7 32-cell refreshable tactile braille display running Android / KeySoft).\
+\
+**Core Objectives:**\
+- Fit the playable grid cleanly on the 10\'d732 tactile surface using single-letter braille color tokens inside pre-formed cell dividers.\
+- Support both **one-handed single-dot Perkins play**, **full letter chording**, and **direct capacitive tactile pin tapping**.\
+- Use **Dots 7 & 8** underlining to let players feel the full connected shape of a cluster before popping it.\
+- Map authentic original Pocket PC `.wav` sound effects for nostalgic, low-latency audio feedback.\
+\
+---\
+\
+## 2. Game Rules & State Machine\
+- **Deterministic 2D Grid:**\
+  - **Monarch Native Mode (Default):** `10 rows \'d7 11 columns` (1:1 vertical fit, zero scrolling).\
+  - **Classic Pocket PC Mode:** `12 rows \'d7 11 columns` (10-row sliding viewport anchored to rows 3\'9612 at the bottom; automatically pans up to rows 1\'9610 when the cursor enters rows 1\'962).\
+- **Bubble Colors (5 total, alphabetical mapping):**\
+  - `B` \'97 Blue (`
+\f1 \uc0\u10243 
+\f0 `)\
+  - `G` \'97 Green (`
+\f1 \uc0\u10267 
+\f0 `)\
+  - `P` \'97 Purple (`
+\f1 \uc0\u10255 
+\f0 `)\
+  - `R` \'97 Red (`
+\f1 \uc0\u10263 
+\f0 `)\
+  - `Y` \'97 Yellow (`
+\f1 \uc0\u10301 
+\f0 `)\
+- **Scoring Formula:** Selecting a connected orthogonal group of $n \\ge 2$ same-colored bubbles previews and awards $n(n - 1)$ points.\
+- **Gravity & Collapse Modes:**\
+  - `Standard`: Bubbles fall down; empty columns collapse to the right.\
+  - `Continuous`: Same as Standard, plus new random columns spawn on the left as columns clear.\
+  - `Shifter`: Remaining bubbles shift down *and* right.\
+  - `MegaShift`: Combines Shifter with continuous column replenishment.\
+- **Undo Stack:** Store full board + score snapshots before every pop **and before every Dot 7 board reset** so accidental resets or moves are immediately recoverable.\
+\
+---\
+\
+## 3. Tactile Display Layout (10 Lines \'d7 32 Cells)\
+Render using Unicode Braille (`U+2800`\'96`U+28FF`) or the Monarch eBRL / KeySoft multi-line display buffer:\
+\
+- **Columns 1\'9622 (Playable Grid):** 11 columns \'d7 2 cells per column (`[cell][divider]`).\
+  - **Cell tokens:** Standard 6-dot lowercase braille letters (`
+\f1 \uc0\u10243 
+\f0 `, `
+\f1 \uc0\u10267 
+\f0 `, `
+\f1 \uc0\u10255 
+\f0 `, `
+\f1 \uc0\u10263 
+\f0 `, `
+\f1 \uc0\u10301 
+\f0 `).\
+  - **Empty air:** Blank (`
+\f1 \uc0\u10240 
+\f0 `).\
+  - **Hidden bubble (during active Color Filter):** Faint dot-6 placeholder (`
+\f1 \uc0\u10272 
+\f0 `) so the player still feels the silhouette of the stack and knows whether a target bubble is buried or exposed.\
+  - **Divider:** Thin right-edge bar (`
+\f1 \uc0\u10296 
+\f0 `, dots 4-5-6) kept visible across all 11 columns at all times, including filter mode, to preserve column alignment.\
+  - **Active Cluster Highlight:** Raise **Dots 7 & 8** under every cell belonging to the currently selected orthogonal group.\
+- **Column 23:** Blank spacer (`
+\f1 \uc0\u10240 
+\f0 `).\
+- **Columns 24\'9632 (Vertical HUD):**\
+  ```text\
+  Lines 01\'9602: SCORE: / 1,420\
+  Lines 04\'9605: GRP: / 5 (+20)\
+  Lines 06\'9607: FLT: ALL   (or FLT: 4-R)\
+  Lines 08\'9609: MODE: / Std\
+  Line  10:    [UNDO]\
+\pard\pardeftab720\sa298\partightenfactor0
+
+\f2\b\fs27\fsmilli13860 \cf2 4. Controls & Input Mapping\
+\pard\pardeftab720\sa280\partightenfactor0
+
+\fs21\fsmilli10780 \cf2 A. One-Handed Single-Dot Keyboard Mode (Primary)\
+
+\itap1\trowd \taflags0 \trgaph108\trleft-108 \trbrdrt\brdrnil \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalc \clshdrawnil \clwWidth1460\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx2880
+\clvertalc \clshdrawnil \clwWidth1831\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx5760
+\clvertalc \clshdrawnil \clwWidth12107\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\qc\partightenfactor0
+
+\fs18\fsmilli9240 \cf2 Key / Dot\cell 
+\pard\intbl\itap1\pardeftab720\qc\partightenfactor0
+\cf2 Action\cell 
+\pard\intbl\itap1\pardeftab720\qc\partightenfactor0
+\cf2 Behavior\cell \row
+
+\itap1\trowd \taflags0 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalc \clshdrawnil \clwWidth1460\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx2880
+\clvertalc \clshdrawnil \clwWidth1831\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx5760
+\clvertalc \clshdrawnil \clwWidth12107\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Dot 1
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Filter: 
+\f2\b Blue
+\f3\b0  (
+\f1 \uc0\u10243 
+\f3 )\cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Toggles Blue-only view (press again to clear).\cell \row
+
+\itap1\trowd \taflags0 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalc \clshdrawnil \clwWidth1460\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx2880
+\clvertalc \clshdrawnil \clwWidth1831\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx5760
+\clvertalc \clshdrawnil \clwWidth12107\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f2\b \cf2 Dot 2
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Filter: 
+\f2\b Green
+\f3\b0  (
+\f1 \uc0\u10267 
+\f3 )\cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Toggles Green-only view.\cell \row
+
+\itap1\trowd \taflags0 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalc \clshdrawnil \clwWidth1460\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx2880
+\clvertalc \clshdrawnil \clwWidth1831\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx5760
+\clvertalc \clshdrawnil \clwWidth12107\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f2\b \cf2 Dot 3
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Filter: 
+\f2\b Purple
+\f3\b0  (
+\f1 \uc0\u10255 
+\f3 )\cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Toggles Purple-only view.\cell \row
+
+\itap1\trowd \taflags0 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalc \clshdrawnil \clwWidth1460\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx2880
+\clvertalc \clshdrawnil \clwWidth1831\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx5760
+\clvertalc \clshdrawnil \clwWidth12107\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f2\b \cf2 Dot 4
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Filter: 
+\f2\b Red
+\f3\b0  (
+\f1 \uc0\u10263 
+\f3 )\cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Toggles Red-only view.\cell \row
+
+\itap1\trowd \taflags0 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalc \clshdrawnil \clwWidth1460\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx2880
+\clvertalc \clshdrawnil \clwWidth1831\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx5760
+\clvertalc \clshdrawnil \clwWidth12107\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f2\b \cf2 Dot 5
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Filter: 
+\f2\b Yellow
+\f3\b0  (
+\f1 \uc0\u10301 
+\f3 )\cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Toggles Yellow-only view.\cell \row
+
+\itap1\trowd \taflags0 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalc \clshdrawnil \clwWidth1460\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx2880
+\clvertalc \clshdrawnil \clwWidth1831\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx5760
+\clvertalc \clshdrawnil \clwWidth12107\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f2\b \cf2 Dot 6
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f2\b \cf2 Clear Filter
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Restores full 5-color board view.\cell \row
+
+\itap1\trowd \taflags0 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalc \clshdrawnil \clwWidth1460\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx2880
+\clvertalc \clshdrawnil \clwWidth1831\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx5760
+\clvertalc \clshdrawnil \clwWidth12107\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f2\b \cf2 Dot 7
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f2\b \cf2 Reset / New Board
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Saves current state to Undo stack, then generates a new board.\cell \row
+
+\itap1\trowd \taflags0 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalc \clshdrawnil \clwWidth1460\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx2880
+\clvertalc \clshdrawnil \clwWidth1831\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx5760
+\clvertalc \clshdrawnil \clwWidth12107\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f2\b \cf2 Space
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f2\b \cf2 Select / Highlight
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Runs flood-fill at cursor, raises Dots 7 & 8 on cluster, plays 
+\f0 select
+\f3  WAV, and announces color, size, and point value.\cell \row
+
+\itap1\trowd \taflags0 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalc \clshdrawnil \clwWidth1460\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx2880
+\clvertalc \clshdrawnil \clwWidth1831\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx5760
+\clvertalc \clshdrawnil \clwWidth12107\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f2\b \cf2 Dot 8
+\f3\b0  or 
+\f2\b Enter
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f2\b \cf2 Pop Highlighted
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Pops the highlighted cluster (if none is selected yet, selects the cluster under the cursor first so double-tap Enter/Dot 8 also works).\cell \row
+
+\itap1\trowd \taflags0 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrt\brdrnil \trbrdrr\brdrnil 
+\clvertalc \clshdrawnil \clwWidth1460\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx2880
+\clvertalc \clshdrawnil \clwWidth1831\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx5760
+\clvertalc \clshdrawnil \clwWidth12107\clftsWidth3 \clmart10 \clmarl10 \clmarb10 \clmarr10 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt20 \clpadl20 \clpadb20 \clpadr20 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f2\b \cf2 Arrow / D-Pad
+\f3\b0 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Move Cursor\cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 Moves 
+\f0 (row, col)
+\f3  across the grid (auto-pans viewport in Classic 12\'d711 mode).\cell \lastrow\row
+\pard\pardeftab720\sa280\partightenfactor0
+
+\f2\b\fs21\fsmilli10780 \cf2 B. Alternative Chords & Hardware Keys\
+\pard\pardeftab720\partightenfactor0
+\ls1\ilvl0
+\fs18\fsmilli9240 \cf2 {\listtext	\uc0\u8226 	}Color Chords:
+\f3\b0  
+\f0 b
+\f3  (1-2), 
+\f0 g
+\f3  (1-2-4-5), 
+\f0 p
+\f3  (1-2-3-4), 
+\f0 r
+\f3  (1-2-3-5), 
+\f0 y
+\f3  (1-3-4-5-6) toggle their respective color filters.\
+\ls1\ilvl0
+\f2\b {\listtext	\uc0\u8226 	}Clear Filter:
+\f3\b0  
+\f0 e
+\f3  chord (1-5) or hardware 
+\f2\b Back
+\f3\b0  key resets to the full board.\
+\pard\pardeftab720\sa280\partightenfactor0
+
+\f2\b\fs21\fsmilli10780 \cf2 C. Capacitive Tactile Touch Input\
+\pard\pardeftab720\partightenfactor0
+\ls2\ilvl0
+\f3\b0\fs18\fsmilli9240 \cf2 {\listtext	\uc0\u8226 	}Map pin 
+\f0 (row, col)
+\f3  taps directly to board coordinates.\
+\pard\pardeftab720\partightenfactor0
+\ls2\ilvl0
+\f2\b \cf2 {\listtext	\uc0\u8226 	}First Tap on a bubble:
+\f3\b0  Highlights its connected cluster with Dots 7 & 8 + plays selection sound + speaks preview.\
+\ls2\ilvl0
+\f2\b {\listtext	\uc0\u8226 	}Second Tap (anywhere inside the highlighted cluster):
+\f3\b0  Pops the cluster, triggers gravity/column collapse audio, and updates the display.\
+\ls2\ilvl0
+\f2\b {\listtext	\uc0\u8226 	}Filter Persistence:
+\f3\b0  Popping a cluster while a color filter is active keeps that filter active after collapse so the player can immediately spot chained combos.\
+\pard\pardeftab720\sa298\partightenfactor0
+
+\f2\b\fs27\fsmilli13860 \cf2 5. Audio & Screen Reader Feedback\
+\pard\pardeftab720\partightenfactor0
+\ls3\ilvl0
+\fs18\fsmilli9240 \cf2 {\listtext	\uc0\u8226 	}Speech / TTS Announcements:\
+\pard\pardeftab720\partightenfactor0
+\ls3\ilvl1
+\f4\i\b0 \cf2 {\listtext	\uc0\u9702 	}Cluster Highlight:
+\f3\i0  
+\f0 "\{Color\}, group of \{n\}, \{points\} points"
+\f3  (e.g., 
+\f4\i "Blue, group of 7, 42 points"
+\f3\i0 ).\
+\ls3\ilvl1
+\f4\i {\listtext	\uc0\u9702 	}Invalid / Single Bubble:
+\f3\i0  Brief muted bump + 
+\f4\i "No match"
+\f3\i0 .\
+\ls3\ilvl1
+\f4\i {\listtext	\uc0\u9702 	}Filter Change:
+\f3\i0  
+\f0 "Filter Red"
+\f3  / 
+\f0 "All colors"
+\f3 .\
+\ls3\ilvl1
+\f4\i {\listtext	\uc0\u9702 	}Undo / Reset:
+\f3\i0  
+\f0 "Undone"
+\f3  / 
+\f0 "New board"
+\f3 .\
+\pard\pardeftab720\partightenfactor0
+\ls3\ilvl0
+\f2\b \cf2 {\listtext	\uc0\u8226 	}Original Pocket PC Sound Effects (
+\f5 .wav
+\f2 ):\
+\pard\pardeftab720\partightenfactor0
+\ls3\ilvl1
+\f3\b0 \cf2 {\listtext	\uc0\u9702 	}Extract raw RIFF/WAVE PCM assets from a Windows Mobile 5/6 
+\f0 BubbleBreaker.exe
+\f3  (or companion 
+\f0 .dll
+\f3  / 
+\f0 \\Windows\\bb*.wav
+\f3  files) via 
+\f0 wrestool
+\f3  / Resource Hacker / Python 
+\f0 pefile
+\f3 .\
+{\listtext	\uc0\u9702 	}Map to low-latency Android 
+\f0 SoundPool
+\f3 :\
+\pard\pardeftab720\partightenfactor0
+\ls3\ilvl2
+\f0 \cf2 {\listtext	
+\f6 \uc0\u9642 
+\f0 	}select.wav
+\f3  (
+\f0 bbsel.wav
+\f3 ): First tap / Space cluster highlight.\
+\ls3\ilvl2
+\f0 {\listtext	
+\f6 \uc0\u9642 
+\f0 	}pop.wav
+\f3  (
+\f0 bbpop.wav
+\f3 ): Cluster pop + cascade.\
+\ls3\ilvl2
+\f0 {\listtext	
+\f6 \uc0\u9642 
+\f0 	}shift.wav
+\f3 : Optional subtle thud when empty columns slide right.\
+\ls3\ilvl2
+\f0 {\listtext	
+\f6 \uc0\u9642 
+\f0 	}gameover.wav
+\f3  / 
+\f0 clear.wav
+\f3  (
+\f0 bbend.wav
+\f3  / 
+\f0 bbapplause.wav
+\f3 ): End of round / board clear fanfare.\
+\pard\pardeftab720\sa298\partightenfactor0
+
+\f2\b\fs27\fsmilli13860 \cf2 6. Suggested Development Milestones for AntiGravity\
+\pard\pardeftab720\partightenfactor0
+\ls4\ilvl0
+\fs18\fsmilli9240 \cf2 {\listtext	1.	}Core Engine (
+\f5 engine.py
+\f2  or 
+\f5 GameEngine.kt
+\f2 ):
+\f3\b0  Implement the 2D grid, flood-fill cluster detection, scoring formula, all 4 gravity/shift modes, and the Undo stack with unit tests.\
+\ls4\ilvl0
+\f2\b {\listtext	2.	}Braille Framebuffer Renderer:
+\f3\b0  Output the exact 10\'d732 Unicode Braille frame string including dividers (
+\f1 \uc0\u10296 
+\f3 ), Dot 7\'968 cluster highlights, hidden-bubble placeholders (
+\f1 \uc0\u10272 
+\f3 ), and the right-hand HUD.\
+\ls4\ilvl0
+\f2\b {\listtext	3.	}Input & Filter Controller:
+\f3\b0  Wire D-pad navigation, single-dot 
+\f0 1\'968
+\f3 /
+\f0 Space
+\f3 /
+\f0 Enter
+\f3  handlers, letter chords, Back key, and touch coordinate mapping with persistent filter state.\
+\ls4\ilvl0
+\f2\b {\listtext	4.	}Audio Layer:
+\f3\b0  Integrate Android 
+\f0 SoundPool
+\f3  with placeholder tones first, then swap in the extracted original Pocket PC 
+\f0 .wav
+\f3  assets plus TTS announcements.\
+\ls4\ilvl0
+\f2\b {\listtext	5.	}Monarch Packaging & Hardware Pass:
+\f3\b0  Package as a lightweight Android APK targeting the Monarch's KeySoft/eBRL surface, verify pin refresh latency, and tune Dot 7\'968 contrast and touch debouncing on hardware.\
+\pard\pardeftab720\partightenfactor0
+
+\f0 \cf2 \
+}

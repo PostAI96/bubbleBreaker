@@ -1,0 +1,176 @@
+## 1. History of Bubble Breaker
+
+Bubble Breaker belongs to the classic SameGame family of tile-matching puzzles.
+
+- Chain Shot! (1985): Created by Japanese developer Kuniaki Moribe (under the pseudonym Morisuke) for PC-98 and Fujitsu FM-7 computers. It introduced the core idea of removing connected groups of matching tiles, dropping remaining pieces with gravity, and awarding quadratically larger scores for bigger groups.
+- SameGame (1992): Adapted and renamed by Eiji Fukumoto for Unix and X11, then ported to desktop, handheld, and mobile operating systems worldwide.
+- Windows Mobile Bubble Breaker (2003 to 2009): Designed for Windows Mobile by oopdreams software, inc. and bundled by Microsoft alongside Solitaire on Pocket PC 2003, Windows Mobile 5, and Windows Mobile 6. Its crisp five-color bubble grid, iconic pop audio, four game styles, and classic system sound cues made it a staple of early handheld gaming.
+- Accessible Bubble Breaker for APH Monarch & Android: Classic Bubble Breaker relied entirely on color and stylus taps. This clean-room native Android edition rebuilds the authentic rules, scoring, grid sizes, sprites, and Pocket PC / Windows Mobile sound themes for both the APH Monarch 10-by-32 tactile braille display and standard Android phones and tablets with TalkBack.
+
+## 2. What the Notify Sound Means
+
+The notify sound (notify.wav from your active Windows Mobile sound theme) is the Horizontal Shift Alert.
+
+Whenever you pop a group of bubbles, gravity first pulls remaining bubbles straight down inside their columns. Depending on the Game Style, bubbles may also shift horizontally to the right:
+
+- In Standard and Continuous modes, notify plays when an entire column becomes empty and columns to its left slide rightward to close the gap.
+- In Shifter and MegaShift modes, notify plays when any bubble inside any row slides rightward into an empty space left by a pop.
+
+The notify cue fires 75 milliseconds after the pop sound so you can tell a simple vertical drop (pop only) apart from a board-wide horizontal shift (pop, then notify). For blind and tactile players, it is a quick reminder that nearby bubble positions shifted to the right.
+
+## 3. Game Mechanics (For Blind & Tactile Players)
+
+### Monarch 10-by-32 Tactile Layout
+
+In Monarch Braille mode, the 10-line by 32-cell display is divided into two zones separated by a blank vertical spacer column:
+
+- Columns 1 to 22: Playable board of 11 columns, each 2 cells wide (bubble token on the left, vertical divider ⠸ dots 4-5-6 on the right).
+- Column 23: Blank vertical spacer column.
+- Columns 24 to 32: Vertical Status HUD showing SCORE (lines 1 to 2), GRP selected group size and points (lines 4 to 5), FLT active color filter (line 6), MODE active game style (lines 8 to 9), and a tappable UNDO button (line 10).
+
+### Bubble Color Tokens
+
+Each of the five bubble colors uses its first-letter braille contraction, matching its single-dot filter key (dots 1 through 5):
+
+- Blue: B, dots 1-2 (⠃), filter Dot 1.
+- Green: G, dots 1-2-4-5 (⠛), filter Dot 2.
+- Purple: P, dots 1-2-3-4 (⠏), filter Dot 3.
+- Red: R, dots 1-2-3-5 (⠗), filter Dot 4.
+- Yellow: Y, dots 1-3-4-5-6 (⠽), filter Dot 5.
+
+Special tactile symbols:
+
+- Empty cell: blank space.
+- Hidden bubble (when a color filter is active): Dot 6 (⠠), showing a bubble is still physically present even though it is not the filtered color.
+- Column divider: dots 4-5-6 (⠸), always raised so you never lose track of columns.
+- Selected cluster highlight: Dots 7 and 8 raised underneath every bubble in the highlighted group.
+- Cursor indicator pin: Dot 8 raised under the current cursor cell when no cluster is selected (toggleable in Options).
+
+### Matching Rules
+
+Two or more bubbles of the same color match only when they touch orthogonally — directly up, down, left, or right.
+
+- Diagonal bubbles do not connect. A pair at A1 and B2 cannot pop unless another matching bubble sits at A2 or B1 to bridge them.
+- Single isolated bubbles cannot be popped. Selecting a lone bubble plays the invalid tone (Default.wav) and announces No match.
+- Default two-step Select-Then-Pop: The first press or tap highlights the whole connected group (raising Dots 7 and 8 on Monarch or drawing a gold highlight border on mobile) and announces its color, size, points, and optional coordinates. The second press or tap pops the group.
+- Optional Single-Tap Pop: Players using touch or TalkBack who prefer faster play can turn on Single-Tap Pop in Options under Accessibility & Display so one tap (or one TalkBack double-tap) immediately pops any valid cluster while still playing the classic PDA select tap sound.
+
+## 4. Scoring & Strategy
+
+Bubble Breaker rewards patience and large connected groups. The points awarded for popping a group of n bubbles are n times (n minus 1):
+
+- 2 bubbles: 2 points (pop sound)
+- 3 bubbles: 6 points (pop sound)
+- 4 bubbles: 12 points (pop sound)
+- 5 bubbles: 20 points (pop sound)
+- 7 bubbles: 42 points (pop sound)
+- 10 bubbles: 90 points (big pop celebration sound)
+- 15 bubbles: 210 points (big pop celebration sound)
+
+Popping five separate pairs gives only 10 points total, while popping one combined group of 10 gives 90 points — nine times more.
+
+### Helpful Tips
+
+- Use Color Filters (Dots 1 to 5 on Monarch) to scan the whole board for one color. Non-matching bubbles drop down to a quiet Dot 6 placeholder so large shapes stand out immediately.
+- Color filters persist after you pop a cluster, so you can clear small blocking bubbles while keeping track of your target color.
+- Preview before committing in two-step mode: highlighting a cluster lets you trace its exact shape and check its point value before popping.
+- In Standard mode, aim to empty columns so neighboring columns slide together (listen for the notify sound) and bring matching bubbles into contact.
+- Use Undo Move freely while learning how gravity and shifting behave — Undo even recovers a game you reset by mistake.
+
+## 5. Gravity, Shifting & the Four Game Styles
+
+After every pop, bubbles fall straight down inside their columns. Horizontal behavior depends on your chosen Game Style:
+
+- Standard (HUD: Std): Entire empty columns collapse to the right. No new bubbles appear; the game ends when no valid moves remain.
+- Continuous (HUD: Cont): Entire empty columns collapse to the right, and empty columns on the left are replenished with new random partial columns.
+- Shifter (HUD: Shft): Bubbles shift right independently row by row to fill gaps. No new bubbles appear; the game ends when no valid moves remain.
+- MegaShift (HUD: Mega): Bubbles shift right independently row by row, and empty columns on the left replenish with new random partial columns.
+
+### Grid Sizes
+
+- Monarch 10 by 11: Fits all 10 rows and 11 columns on the Monarch display at once with no scrolling. Every new game starts at A1 (top-left corner).
+- Classic 12 by 11: Matches the original Pocket PC 12-row by 11-column grid. In Monarch Braille mode, the 10-line viewport starts at rows 1 to 10 (cursor at A1) and auto-pans to rows 3 to 12 when you move down to row 11 or 12.
+
+## 6. Sound Cues & Sound Themes
+
+- D-Pad navigation or keyboard select: nav.wav
+- Touch screen select (including tap feedback in Single-Tap Pop mode): select.wav
+- Small or medium pop (2 to 9 bubbles): pop.wav
+- Big pop (10 or more bubbles): woopop.wav
+- Horizontal shift alert (75 ms after pop): notify.wav
+- Invalid move or nothing to undo: Default.wav
+- Undo move: undo.wav
+- New board or normal game over: gameover.wav
+- Board clear or new high score: clear.wav
+- Menu open or drop-down list open: MenuPop.wav
+- Menu item selected or setting changed: MenuSel.wav (or hwandsw.wav)
+- Confirmation dialog alert: msgbox.wav
+
+Three authentic Windows Mobile sound themes are available in Menu, then Options, under Sound Theme:
+
+- PocketPC 2003 (default)
+- Windows Mobile 5
+- Windows Mobile 6
+
+## 7. APH Monarch Keyboard & Touch Controls
+
+### Navigation (Left or Right D-Pad)
+
+- Up and Down arrows: Move one row up or down and speak the bubble color and coordinates.
+- Left and Right arrows: Move one column left or right and speak the bubble color and coordinates.
+
+### One-Handed Single-Dot Mode
+
+- Dot 1: Toggle Blue filter
+- Dot 2: Toggle Green filter
+- Dot 3: Toggle Purple filter
+- Dot 4: Toggle Red filter
+- Dot 5: Toggle Yellow filter
+- Dot 6: Clear filter (show all colors)
+- Dot 7, Dots 7+9, or Backspace: Request a New Game (prompts if Confirm End Game is checked and valid moves remain; saves previous board to Undo)
+- Space or Dot 9: Highlight connected cluster at cursor and announce details
+- Dot 8, Dots 8+9, Enter, or D-Pad Center: Pop highlighted cluster (or highlight first if none is selected)
+- Back: Clears active filter first; otherwise clears selection; otherwise exits
+
+### Perkins Chords & Letter Shortcuts
+
+- Dots 1-2 or B: Toggle Blue filter
+- Dots 1-2-4-5 or G: Toggle Green filter
+- Dots 1-2-3-4 or P: Toggle Purple filter
+- Dots 1-2-3-5 or R: Toggle Red filter
+- Dots 1-3-4-5-6 or Y: Toggle Yellow filter
+- Dots 1-5 or E: Clear filter
+- Dots 1-3-6 or U: Undo Move
+- Dots 1-3-4 or M: Cycle Game Style
+- Dots 1-2-3-6 or V: Toggle Grid Size (10 by 11 or 12 by 11)
+- Space+M (Dots 1-3-4-9), Menu key, or Alt+M: Open Menu
+
+### Optional QWERTY Keyboard
+
+- Digits 1 to 8 mirror single-dot mode.
+- Home-row Perkins chords work when held and released together: F=1, D=2, S=3, J=4, K=5, L=6, A=7, semicolon=8.
+- Letters B, G, P, R, Y, E, U, M, V match the chords above; Menu or F10 opens the Menu.
+
+### Monarch Tactile Touch Zones
+
+- Playable grid (columns 1 to 22): First tap highlights the cluster; second tap inside the cluster pops it (or one tap pops when Single-Tap Pop is on). Active color filters stay enabled.
+- HUD line 10 (UNDO): Undo Move
+- HUD lines 8 to 9 (MODE): Cycle Game Style
+- HUD lines 6 to 7 (FLT): Clear active color filter
+- HUD lines 1 to 2 (SCORE): Announce current score
+
+## 8. Standard Mobile, TalkBack & Soft Keys
+
+- Display Mode auto-defaults to Standard Mobile on phones and tablets and Monarch Braille on the APH Monarch. You can switch anytime in Menu, then Options, without losing your current board, score, or Undo stack.
+- Standard Mobile hides braille glyphs and displays the authentic 1-to-1 square Pocket PC bubble sprites in either Colorful Breakers or patterned Grayscale Breakers (plain white, dot, cross, dithered, and striped).
+- TalkBack Explore-By-Touch exposes every bubble cell individually in row-major order with its color, coordinates, and selected status.
+- Soft Keys match Windows Mobile 5 and 6: the bottom-left soft key is Undo Move on the board (OK in Options/Help/About, Reset in Statistics), and the bottom-right soft key is Menu on the board and Close inside menus and dialogs.
+- Options uses classic Windows Mobile CheckBoxes for on/off settings and drop-down pickers for choices like Game Style, Breaker Set, Sound Theme, Display Mode, Grid Size, Coordinate Format, and Speech Order.
+
+## 9. Quick-Start Walkthrough
+
+1. Feel or explore the board: Every new game starts at A1 (top-left corner).
+2. Try a filter (on Monarch): Press Dot 1 or B to hide non-Blue bubbles as quiet Dot 6 placeholders so Blue groups stand out.
+3. Highlight a matching pair: Move onto two touching bubbles of the same color and press Space or Dot 8 once (or tap once on mobile). You will feel Dots 7 and 8 or see a gold border around the group and hear its color, size, and points.
+4. Pop the group: Press Dot 8, Enter, or tap the highlighted group again (or enable Single-Tap Pop for one-tap play). Listen for pop.wav (or woopop.wav for 10 or more bubbles), and listen for notify.wav right after to hear when columns or rows shift right.
+5. Explore the Menu: Press Space+M on Monarch or tap the Menu soft key on mobile to start a New Game, adjust Options, check Statistics, or reopen Help anytime.

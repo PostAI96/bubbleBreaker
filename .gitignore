@@ -1,0 +1,25 @@
+# Build & IDE artifacts
+.gradle/
+.kotlin/
+build/
+*/build/
+local.properties
+.idea/
+*.iml
+*.apk
+__pycache__/
+*.pyc
+.DS_Store
+
+# Release signing credentials
+*.keystore
+*.jks
+keystore.properties
+
+# Windows Mobile / Pocket PC decompiled & extracted proprietary resources
+Standard_Games/
+app/src/main/res/raw/*.wav
+app/src/main/res/raw/*.WAV
+app/src/main/assets/sounds/
+app/src/main/assets/sprites/
+ppc_assets/

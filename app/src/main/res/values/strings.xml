@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bubble Breaker Monarch</string>
+    <string name="board_ready">Bubble Breaker ready. Monarch 10 by 11, Standard mode.</string>
+</resources>
